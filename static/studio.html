@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LaunchLive · Speak a business into existence</title>
+<link rel="stylesheet" href="/static/studio.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚀</text></svg>">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">🚀</div>
+    <div>
+      <h1>LaunchLive</h1>
+      <p>Describe a business out loud. AI agents build its website and hire its AI employee, live.</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <span class="badge" id="modeBadge">…</span>
+    <div class="timer" id="timer">00:00.0</div>
+  </div>
+</header>
+
+<main class="grid">
+  <!-- LEFT: input, then result -->
+  <section class="panel left" id="leftPanel">
+    <div id="inputView">
+      <h2>1 · Tell us your business</h2>
+      <div class="mic-row">
+        <button class="mic" id="micBtn" title="Hold to speak" aria-label="Start speaking">
+          <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+        </button>
+        <div class="mic-side">
+          <div class="lang" role="group" aria-label="Speech language">
+            <button class="on" data-lang="en-US">English</button>
+            <button data-lang="ar-AE" lang="ar">عربي</button>
+          </div>
+          <p class="hint" id="micHint">Tap the mic and describe the business</p>
+        </div>
+      </div>
+      <textarea id="transcript" rows="5" placeholder="e.g. I run an abaya tailoring shop called Noor Couture in Al Karama. Customers should be able to book fittings."></textarea>
+      <input id="website" type="url" placeholder="Website or Google Maps link (optional)">
+      <div class="chips" id="chips"></div>
+      <button class="launch" id="launchBtn">Launch it 🚀</button>
+      <details class="gallery" id="gallery">
+        <summary>Previously launched</summary>
+        <ul id="galleryList"></ul>
+      </details>
+    </div>
+
+    <div id="resultView" hidden>
+      <div class="idea-recap">
+        <span class="label">The idea</span>
+        <p id="ideaText"></p>
+      </div>
+      <div class="qr-card" id="qrCard" hidden>
+        <div class="qr-title">Scan to meet <b id="qrEmployee">your AI employee</b></div>
+        <img id="qrImg" alt="QR code to open the launched website">
+        <a id="qrUrl" target="_blank" rel="noopener"></a>
+        <div class="qr-stats"><span id="qrSeconds"></span></div>
+        <p class="warn" id="netWarn" hidden></p>
+      </div>
+      <div class="waiting" id="waitingCard">
+        <div class="spinner"></div>
+        <p>Agents at work…</p>
+      </div>
+      <div class="activity" id="activity" hidden>
+        <h3>Live bookings <span class="pulse"></span></h3>
+        <ul id="activityList"><li class="empty">Bookings made on phones appear here</li></ul>
+      </div>
+      <button class="ghost" id="newBtn">＋ New launch</button>
+    </div>
+  </section>
+
+  <!-- MIDDLE: the crew -->
+  <section class="panel crew">
+    <h2>2 · The agent crew <small id="crewEngine"></small></h2>
+    <ol class="stages" id="stages"></ol>
+  </section>
+
+  <!-- RIGHT: live preview -->
+  <section class="panel preview">
+    <h2>3 · It's live</h2>
+    <div class="phone">
+      <div class="notch"></div>
+      <iframe id="preview" title="Live preview of the generated website" src="about:blank"></iframe>
+      <div class="phone-empty" id="phoneEmpty">
+        <div class="ghost-line w60"></div><div class="ghost-line w80"></div><div class="ghost-block"></div>
+        <div class="ghost-line w40"></div><div class="ghost-line w70"></div>
+        <p>The website appears here as soon as the Designer Agent finishes</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/static/studio.js"></script>
+</body>
+</html>
