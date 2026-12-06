@@ -3,51 +3,82 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LaunchLive Studio</title>
+<title>LaunchLive · Workbench</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/static/studio.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23111%22/><circle cx=%2216%22 cy=%2216%22 r=%226%22 fill=%22%23e8251a%22/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23f5f5f3%22/><polygon points=%2217.5 5 8 18 16 18 14.5 27 24 14 16 14%22 fill=%22%23080808%22/></svg>">
 </head>
 <body>
-<header class="bar">
-  <div class="wordmark"><span class="lamp" id="airLamp"></span>LaunchLive</div>
-  <div class="status" id="statusLine">Standing by</div>
-  <div class="engine" id="modeBadge">…</div>
+<header class="topbar">
+  <div class="topbar-left">
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </span>
+      LaunchLive
+    </a>
+    <nav class="nav-links" aria-label="Workspace">
+      <button class="nav-link is-active" type="button" id="navWork">Workbench</button>
+      <button class="nav-link" type="button" id="navSites">Sites</button>
+    </nav>
+  </div>
+  <div class="topbar-center" role="status" aria-live="polite">
+    <span class="status-pulse" id="airLamp" aria-hidden="true"></span>
+    <span id="statusLine">Ready to launch</span>
+  </div>
+  <div class="topbar-right">
+    <span class="model-tag" id="modeBadge">…</span>
+  </div>
 </header>
 
-<main class="desk">
-  <!-- Readout: the idea going in, the clock, then the QR coming out -->
-  <section class="readout" id="leftPanel">
+<main class="workbench">
+  <!-- Column 1: the brief going in, then the clock and QR coming out -->
+  <section class="pane pane-input" id="leftPanel" aria-label="Describe a business">
     <div id="inputView" class="input-view">
-      <h1>Describe a business.</h1>
-      <p class="lede">Say what it does and where. The crew builds the website and hires an AI employee to run its bookings.</p>
-      <div class="mic-row">
-        <button class="mic" id="micBtn" aria-label="Start speaking">
-          <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
-        </button>
-        <div class="mic-side">
-          <p class="hint" id="micHint">Tap the mic and describe the business</p>
-          <div class="lang" role="group" aria-label="Speech language">
-            <button class="on" data-lang="en-US">English</button>
-            <button data-lang="ar-AE" lang="ar">عربي</button>
+      <div>
+        <h1 class="pane-heading">Describe a business.</h1>
+        <p class="pane-sub">One sentence builds the booking site and trains its AI employee.</p>
+      </div>
+
+      <div class="voice-block">
+        <div class="voice-bar">
+          <button type="button" class="mic-btn" id="micBtn" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+            <span id="micLabel">Speak idea</span>
+          </button>
+          <div class="lang-toggle lang" role="group" aria-label="Speech language">
+            <button type="button" class="lang-btn on" data-lang="en-US">English</button>
+            <button type="button" class="lang-btn" data-lang="ar-AE" lang="ar">عربي</button>
           </div>
         </div>
+        <p class="hint" id="micHint">Tap the mic and describe the business</p>
       </div>
-      <label class="field-label" for="transcript">The idea</label>
-      <textarea id="transcript" rows="4" placeholder="I run an abaya tailoring shop called Noor Couture in Al Karama. Customers should be able to book fittings."></textarea>
-      <label class="field-label" for="website">Website or Google Maps link <span>optional</span></label>
-      <input id="website" type="url" placeholder="https://">
-      <button class="launch" id="launchBtn">Launch</button>
-      <div class="examples">
-        <p class="field-label">Or try one</p>
-        <div id="chips"></div>
+
+      <div class="field-group">
+        <label class="field-label" for="transcript">The idea</label>
+        <textarea id="transcript" class="text-area" rows="4" placeholder="Business name, services, location, and what customers book."></textarea>
       </div>
-      <details class="gallery" id="gallery">
-        <summary>Previously launched</summary>
+
+      <div class="field-group">
+        <label class="field-label" for="website">Website or Google Maps link <span>Optional</span></label>
+        <input id="website" class="text-input" type="url" placeholder="https://">
+      </div>
+
+      <button type="button" class="btn-launch" id="launchBtn">Launch crew</button>
+
+      <div class="presets">
+        <span class="field-label">Or load a draft</span>
+        <div id="chips" class="preset-list"></div>
+      </div>
+
+      <div class="sites" id="gallery" hidden>
+        <span class="field-label">Launched sites</span>
         <ul id="galleryList"></ul>
-      </details>
+      </div>
     </div>
 
     <div id="resultView" class="result-view" hidden>
@@ -57,7 +88,7 @@
         <p class="idea" id="ideaText"></p>
       </div>
       <div class="qr-card" id="qrCard" hidden>
-        <img id="qrImg" alt="QR code that opens the launched website">
+        <div class="qr-frame"><img id="qrImg" alt="QR code that opens the launched website"></div>
         <div class="qr-copy">
           <p class="qr-title">Scan to meet <b id="qrEmployee">the AI employee</b></p>
           <a id="qrUrl" target="_blank" rel="noopener"></a>
@@ -65,30 +96,52 @@
         </div>
       </div>
       <div class="activity" id="activity" hidden>
-        <h2>Bookings <span class="live-dot"></span></h2>
+        <div class="activity-head"><h2>Bookings</h2><span class="live-tag"><span class="live-dot"></span>Live</span></div>
         <ul id="activityList"><li class="empty">Bookings made on phones appear here.</li></ul>
       </div>
-      <button class="ghost" id="newBtn">New launch</button>
     </div>
   </section>
 
-  <!-- The crew as thin status strips -->
-  <section class="crew">
-    <div class="crew-head">
-      <h2>Crew</h2>
-      <span id="crewEngine"></span>
+  <!-- Column 2: the crew roster -->
+  <section class="pane pane-crew" aria-label="Crew status">
+    <div class="crew-header">
+      <h2 class="crew-title">Crew</h2>
+      <span class="crew-meta" id="crewSummary">6 roles · Ready</span>
     </div>
-    <ol class="strips" id="stages">
-    </ol>
+    <ol class="roster" id="stages"></ol>
+    <div class="crew-footer">
+      <span class="publish-info" id="crewEngine">Google ADK SequentialAgent</span>
+      <button type="button" class="btn-secondary" id="newBtn" hidden>New launch</button>
+    </div>
   </section>
 
-  <!-- The result -->
-  <section class="preview">
-    <div class="device">
-      <div class="device-bar"><span id="deviceTime">9:41</span><span class="cam"></span><span>5G</span></div>
-      <iframe id="preview" title="Live preview of the generated website" src="about:blank"></iframe>
-      <div class="device-empty" id="phoneEmpty">
-        <p>The website appears here when the designer finishes.</p>
+  <!-- Column 3: the live phone preview -->
+  <section class="pane pane-preview" aria-label="Live mobile preview">
+    <div class="preview-toolbar">
+      <span class="preview-url" id="previewUrl">yourbusiness.launchlive.app</span>
+      <span id="previewState">Waiting</span>
+    </div>
+    <div class="phone-frame">
+      <div class="phone-status" aria-hidden="true">
+        <span id="deviceTime">9:41</span>
+        <span class="phone-island"></span>
+        <span class="phone-icons">5G
+          <svg width="14" height="10" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="2" width="18" height="10" rx="2"/><line x1="22" y1="5" x2="22" y2="9"/></svg>
+        </span>
+      </div>
+      <div class="phone-screen" id="phoneScreen">
+        <iframe id="preview" title="Live preview of the generated website" src="about:blank"></iframe>
+        <div class="device-empty" id="phoneEmpty">
+          <div class="ghost-site" aria-hidden="true">
+            <span class="g-line g-w40"></span>
+            <span class="g-hero"></span>
+            <span class="g-line g-w70"></span>
+            <span class="g-line g-w55"></span>
+            <span class="g-line g-w62"></span>
+            <span class="g-slots"><i></i><i></i><i></i></span>
+          </div>
+          <p>The website appears here when the designer finishes.</p>
+        </div>
       </div>
     </div>
   </section>

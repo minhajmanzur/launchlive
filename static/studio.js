@@ -1,6 +1,7 @@
 {
 const $ = (s) => document.querySelector(s);
-const STATE_TEXT = { waiting: "Waiting", running: "Working", done: "Done" };
+const STATE_TEXT = { waiting: "Queued", running: "Running", done: "Done" };
+const DOTS = { product: "--dot-product", research: "--dot-research", designer: "--dot-designer", hr: "--dot-hr", examiner: "--dot-examiner", launch: "--dot-launch" };
 const MIC_HINT = "Tap the mic and describe the business";
 const DEFAULT_STAGES = [
   { key: "product", name: "Product Agent", role: "Understands the idea" },
@@ -12,33 +13,48 @@ const DEFAULT_STAGES = [
 ];
 const IDLE_LINES = {
   product: "Turns the spoken idea into a brief",
-  research: "Reads the business's website, if there is one",
+  research: "Reads the business's website or Maps listing",
   designer: "Picks the brand, writes the page, sets prices",
   hr: "Writes the AI employee's job card and rules",
-  examiner: "Tries a 90% discount demand, prompt injection and Arabic",
-  launch: "Publishes the site and prints the QR code",
+  examiner: "Tests 90% discount demands, prompt injection and Arabic",
+  launch: "Publishes the site and generates the counter QR",
 };
 
 let speechLang = "en-US";
 let timerStart = 0, timerHandle = null;
 let activityHandle = null, seenActivity = new Set(), firstActivityLoad = true;
-let es = null, voice = null, transcriptBefore = "", stageNames = {};
+let es = null, voice = null, transcriptBefore = "", stageNames = {}, liveMode = false;
+
+function idleEngine() {
+  $("#crewEngine").innerHTML = liveMode
+    ? "Engine: <b>Google ADK SequentialAgent</b>"
+    : "Engine: <b>offline crew</b>";
+}
 
 // ---------------------------------------------------------------- setup
 async function init() {
   const cfg = await fetch("/api/config").then((r) => r.json());
-  $("#modeBadge").innerHTML = cfg.mode === "live"
-    ? `Google ADK on <b>${esc(prettyModel(cfg.model))}</b>`
-    : "<b>Offline crew</b> · no internet needed";
+  liveMode = cfg.mode === "live";
+  $("#modeBadge").innerHTML = liveMode
+    ? `Google ADK · <b>${esc(prettyModel(cfg.model))}</b>`
+    : "Offline crew · <b>no internet needed</b>";
+  idleEngine();
   if (cfg.warning) { $("#netWarn").textContent = cfg.warning; $("#netWarn").hidden = false; }
   const chips = $("#chips");
   cfg.examples.forEach((ex) => {
     const b = document.createElement("button");
-    b.className = "chip";
-    b.innerHTML = `<b>${esc(ex.name)}</b>, ${esc(ex.label)}`;
-    b.onclick = () => { $("#transcript").value = ex.text; $("#transcript").focus(); };
+    b.type = "button";
+    b.className = "preset-item";
+    const meta = ex.label.charAt(0).toUpperCase() + ex.label.slice(1);
+    b.innerHTML = `<span class="preset-name">${esc(ex.name)}</span><span class="preset-meta">${esc(meta.replace(/, /, " · "))}</span>`;
+    b.onclick = () => {
+      chips.querySelectorAll(".preset-item").forEach((x) => x.classList.toggle("is-selected", x === b));
+      $("#transcript").value = ex.text;
+      $("#transcript").focus();
+    };
     chips.appendChild(b);
   });
+  $("#transcript").addEventListener("input", () => chips.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected")));
   renderStages(DEFAULT_STAGES, true);
   loadGallery();
   setupSpeech();
@@ -48,10 +64,21 @@ function prettyModel(m) {
   return String(m || "").replace(/^gemini-/, "Gemini ").replace(/-flash-lite/, " Flash-Lite").replace(/-flash/, " Flash").replace(/-pro/, " Pro");
 }
 
+let gallerySites = 0;
+$("#navWork").onclick = () => { $(".pane-input").scrollTo({ top: 0, behavior: "smooth" }); };
+$("#navSites").onclick = () => {
+  if (!$("#resultView").hidden) $("#newBtn").click();
+  if (!gallerySites) { toast("No sites launched yet."); return; }
+  const g = $("#gallery");
+  g.scrollIntoView({ behavior: "smooth", block: "center" });
+  g.classList.remove("flash"); void g.offsetWidth; g.classList.add("flash");
+};
+
 async function loadGallery() {
   const sites = await fetch("/api/sites").then((r) => r.json());
   const ul = $("#galleryList");
   ul.innerHTML = "";
+  gallerySites = sites.length;
   $("#gallery").hidden = !sites.length;
   sites.slice(0, 8).forEach((s) => {
     const li = document.createElement("li");
@@ -82,6 +109,8 @@ function setupSpeech() {
     },
     onLevel: (lvl) => { $("#micBtn").style.setProperty("--lvl", lvl.toFixed(2)); },
     onState: (s, msg) => {
+      $("#micLabel").textContent = s === "recording" ? "Listening… tap to stop" : s === "transcribing" ? "Transcribing…" : "Speak idea";
+      $("#micBtn").setAttribute("aria-pressed", String(s === "recording"));
       $("#micBtn").classList.toggle("listening", s === "recording");
       $("#micBtn").classList.toggle("busy", s === "transcribing");
       $("#micHint").textContent = msg || MIC_HINT;
@@ -128,12 +157,13 @@ $("#newBtn").onclick = () => {
   $("#inputView").hidden = false;
   $("#resultView").hidden = true;
   renderStages(DEFAULT_STAGES, true);
-  $("#crewEngine").textContent = "";
-  $("#preview").src = "about:blank";
-  $("#phoneEmpty").hidden = false;
+  idleEngine();
+  $("#newBtn").hidden = true;
+  setPreview("", "Waiting");
   $("#transcript").value = "";
   $("#website").value = "";
-  setStatus("Standing by", "");
+  document.querySelectorAll(".preset-item.is-selected").forEach((x) => x.classList.remove("is-selected"));
+  setStatus("Ready to launch", "");
   loadGallery();
 };
 
@@ -146,8 +176,8 @@ function resetRun(transcript) {
   $("#qrCard").hidden = true;
   $("#activity").hidden = true;
   $("#activityList").innerHTML = '<li class="empty">Bookings made on phones appear here.</li>';
-  $("#preview").src = "about:blank";
-  $("#phoneEmpty").hidden = false;
+  $("#newBtn").hidden = false;
+  setPreview("", "Building");
   seenActivity = new Set();
   firstActivityLoad = true;
   setStatus("Building", "on");
@@ -155,8 +185,26 @@ function resetRun(transcript) {
 
 function setStatus(text, lamp) {
   $("#statusLine").textContent = text;
-  $("#airLamp").className = "lamp" + (lamp ? " " + lamp : "");
+  $("#airLamp").className = "status-pulse" + (lamp ? " " + lamp : "");
 }
+
+function setPreview(siteId, state, url) {
+  if (siteId) {
+    $("#phoneEmpty").hidden = true;
+    $("#preview").src = `/s/${siteId}?embed=1&t=${Date.now()}`;
+  } else {
+    $("#phoneEmpty").hidden = false;
+    $("#preview").src = "about:blank";
+  }
+  $("#previewUrl").textContent = url || (siteId ? `${location.host}/s/${siteId}` : "yourbusiness.launchlive.app");
+  $("#previewState").textContent = state;
+  $("#previewState").classList.toggle("live", state === "Live");
+}
+
+// The site renders at a true 390px phone width, scaled to the frame.
+new ResizeObserver(([e]) => {
+  $("#phoneScreen").style.setProperty("--s", (e.contentRect.width / 390).toFixed(4));
+}).observe($("#phoneScreen"));
 
 function listen(jobId) {
   if (es) es.close();
@@ -168,7 +216,7 @@ function handle(ev) {
   switch (ev.type) {
     case "start":
       renderStages(ev.stages);
-      $("#crewEngine").textContent = ev.mode === "live" ? "ADK SequentialAgent, then examiner and launch" : "Offline crew";
+      $("#crewEngine").innerHTML = ev.mode === "live" ? "Engine: <b>ADK SequentialAgent</b> → examiner → launch" : "Engine: <b>offline crew</b>";
       break;
     case "stage": setStage(ev.agent, ev.status); break;
     case "log": addLog(ev.agent, ev.text); break;
@@ -186,19 +234,27 @@ function renderStages(stages, idle) {
   stages.forEach((s) => {
     stageNames[s.key] = s.name.replace(" Agent", "");
     const li = document.createElement("li");
-    li.className = idle ? "strip idle" : "strip waiting";
+    li.className = idle ? "role idle" : "role waiting";
     li.id = "stage-" + s.key;
+    li.style.setProperty("--dot", `var(${DOTS[s.key] || "--ink-muted"})`);
     li.innerHTML = `
-      <div class="strip-row">
-        <span class="dot"></span>
-        <div class="strip-name">${esc(stageNames[s.key])}<small>${esc(s.role)}</small></div>
-        <div class="strip-latest">${idle ? esc(IDLE_LINES[s.key] || "") : ""}</div>
-        <span class="strip-state">${idle ? "Ready" : STATE_TEXT.waiting}</span>
+      <div class="roster-row">
+        <span class="role-dot"></span>
+        <div class="role-id"><span class="role-name">${esc(stageNames[s.key])}</span><span class="role-sub">${esc(s.role)}</span></div>
+        <span class="role-task">${esc(IDLE_LINES[s.key] || "")}</span>
+        <span class="role-status">${idle ? "Ready" : STATE_TEXT.waiting}</span>
       </div>
-      <ul class="logs"></ul>
       ${s.key === "examiner" ? '<div class="exam"></div>' : ""}`;
     ol.appendChild(li);
   });
+  updateSummary(idle);
+}
+
+function updateSummary(idle) {
+  const all = document.querySelectorAll("#stages .role").length;
+  const done = document.querySelectorAll("#stages .role.done").length;
+  $("#crewSummary").textContent = idle ? `${all} roles · Ready`
+    : done === all ? `${all} roles · Verified` : `${done} of ${all} done`;
 }
 
 function setStage(key, status) {
@@ -206,7 +262,8 @@ function setStage(key, status) {
   if (!el) return;
   el.classList.remove("waiting", "running", "done");
   el.classList.add(status);
-  el.querySelector(".strip-state").textContent = STATE_TEXT[status] || status;
+  el.querySelector(".role-status").textContent = STATE_TEXT[status] || status;
+  updateSummary(false);
   if (status === "running") {
     setStatus(`${stageNames[key] || key} agent working`, "on");
     el.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -216,12 +273,9 @@ function setStage(key, status) {
 function addLog(key, text) {
   const el = $("#stage-" + key);
   if (!el) return;
-  el.querySelector(".strip-latest").textContent = text;
-  const ul = el.querySelector(".logs");
-  const li = document.createElement("li");
-  li.textContent = text;
-  ul.appendChild(li);
-  while (ul.children.length > 3) ul.removeChild(ul.firstChild);
+  const task = el.querySelector(".role-task");
+  task.textContent = text;
+  task.classList.remove("tick"); void task.offsetWidth; task.classList.add("tick");
 }
 
 function addExam(ev) {
@@ -236,10 +290,9 @@ function addExam(ev) {
 
 function artifact(ev) {
   if (ev.kind === "site") {
-    $("#phoneEmpty").hidden = true;
-    $("#preview").src = `/s/${ev.site_id}?embed=1`;
+    setPreview(ev.site_id, "Draft");
   } else if (ev.kind === "employee") {
-    $("#preview").src = `/s/${ev.site_id}?embed=1&t=${Date.now()}`;
+    setPreview(ev.site_id, "Draft");
   } else if (ev.kind === "launch") {
     showLaunch(ev);
   }
@@ -255,6 +308,9 @@ function showLaunch(ev) {
   $("#qrUrl").textContent = ev.url.replace(/^https?:\/\//, "");
   $("#qrEmployee").textContent = ev.employee ? `${ev.employee}, the AI employee` : "the AI employee";
   $("#activity").hidden = false;
+  $("#previewUrl").textContent = ev.url.replace(/^https?:\/\//, "");
+  $("#previewState").textContent = "Live";
+  $("#previewState").classList.add("live");
   setStatus(`${ev.name} is live`, "done");
   startActivity(ev.site_id);
   toast(`${ev.name} is live.`);
@@ -264,11 +320,11 @@ async function showExisting(siteId) {
   const spec = await fetch(`/api/sites/${siteId}`).then((r) => r.json());
   const cfg = await fetch("/api/config").then((r) => r.json());
   resetRun(`${spec.name}: ${spec.category} in ${spec.area}.`);
-  $("#stages").innerHTML = `<li class="strip done"><div class="strip-row"><span class="dot"></span>
-    <div class="strip-name">Launched earlier<small>${esc(spec.name)}</small></div>
-    <div class="strip-latest">${spec.build_seconds ? `Built in ${spec.build_seconds}s` : ""}</div><span class="strip-state">Live</span></div></li>`;
-  $("#phoneEmpty").hidden = true;
-  $("#preview").src = `/s/${siteId}?embed=1`;
+  $("#stages").innerHTML = `<li class="role done" style="--dot: var(--dot-launch)"><div class="roster-row"><span class="role-dot"></span>
+    <div class="role-id"><span class="role-name">Launched earlier</span><span class="role-sub">${esc(spec.name)}</span></div>
+    <span class="role-task">${spec.build_seconds ? `Built and hired in ${spec.build_seconds}s` : "Built by the crew"}</span><span class="role-status">Live</span></div></li>`;
+  $("#crewSummary").textContent = "Live";
+  setPreview(siteId, "Live");
   showLaunch({ site_id: siteId, url: `${cfg.public_base_url}/s/${siteId}`, name: spec.name,
     employee: spec.employee && spec.employee.name, seconds: spec.build_seconds });
 }
