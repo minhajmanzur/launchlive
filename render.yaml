@@ -1,0 +1,14 @@
+# Render Blueprint: one free web service built from the Dockerfile.
+# GOOGLE_API_KEY is asked for in the Render dashboard and never stored in this repo.
+services:
+  - type: web
+    name: launchlive
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/config
+    envVars:
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
