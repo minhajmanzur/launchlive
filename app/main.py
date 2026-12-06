@@ -7,8 +7,10 @@
 import asyncio
 import io
 import json
+import os
 import re
 import socket
+import time
 
 import qrcode
 import qrcode.image.svg
@@ -87,8 +89,25 @@ class LaunchIn(BaseModel):
     website_url: str = Field(default="", max_length=300)
 
 
+# A public link means strangers can press Launch: cap launches per visitor so the
+# Gemini quota survives. LAUNCH_LIMIT launches per hour per IP (default 15).
+LAUNCH_LIMIT = int(os.getenv("LAUNCH_LIMIT", "15"))
+_launches: dict[str, list[float]] = {}
+
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?")
+
+
 @app.post("/api/launch")
 async def launch(body: LaunchIn, request: Request):
+    ip = _client_ip(request)
+    now = time.time()
+    recent = [t for t in _launches.get(ip, []) if now - t < 3600]
+    if len(recent) >= LAUNCH_LIMIT:
+        raise HTTPException(429, "Launch limit reached for this hour. Try again later.")
+    _launches[ip] = recent + [now]
     base, _ = _base_url(request)
     job = await pipeline.start(body.transcript.strip(), body.website_url.strip(), base)
     return {"job_id": job.id}

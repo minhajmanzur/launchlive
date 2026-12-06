@@ -18,6 +18,13 @@ os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "FALSE")
 
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+# Free hosts announce their public address: Render sets RENDER_EXTERNAL_URL,
+# Hugging Face Spaces sets SPACE_HOST.
+if not PUBLIC_BASE_URL:
+    if os.getenv("RENDER_EXTERNAL_URL"):
+        PUBLIC_BASE_URL = os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
+    elif os.getenv("SPACE_HOST"):
+        PUBLIC_BASE_URL = "https://" + os.environ["SPACE_HOST"].split(",")[0].strip().rstrip("/")
 FORCE_DEMO = os.getenv("LAUNCHLIVE_DEMO", "").strip().lower() in ("1", "true", "yes")
 
 

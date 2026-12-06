@@ -54,6 +54,23 @@ Then set `PUBLIC_BASE_URL` to the URL Cloud Run prints. Note: sites are stored a
 
 ---
 
+## Host it free (Hugging Face Spaces)
+
+A free Hugging Face Space gives LaunchLive a public https address, so the QR code works on any phone and the mic works without certificates. No credit card needed.
+
+1. Sign up at huggingface.co, then **New Space**: any name (for example `launchlive`), SDK **Docker**, template **Blank**, hardware **CPU basic (free)**, visibility **Public**.
+2. In the Space, open **Settings → Variables and secrets** and add a **secret** `GOOGLE_API_KEY` with your Gemini key. Optionally add a variable `GEMINI_MODEL`.
+3. Create an access token with **write** permission (huggingface.co/settings/tokens). Git asks for it on the first push.
+4. From this folder run:
+
+```powershell
+.\deploy-hf.ps1 -Space your-username/launchlive
+```
+
+The build takes 2 to 4 minutes. Then open `https://your-username-launchlive.hf.space` (the direct address, not the huggingface.co page, so the mic is allowed).
+
+Notes: the free Space sleeps after 48 hours without visitors and wakes on the next visit. Launched sites are stored on the Space's disk and are wiped when it restarts. Each visitor can launch 15 times an hour (`LAUNCH_LIMIT`) so strangers can't use up your Gemini quota. The same Dockerfile also runs on Render or Cloud Run, which pass their own `PORT`.
+
 ## How it works
 
 ```

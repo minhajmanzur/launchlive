@@ -137,6 +137,7 @@ $("#launchBtn").onclick = async () => {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ transcript, website_url: $("#website").value.trim() }),
     });
+    if (res.status === 429) { toast("Launch limit reached for this hour. Try again later."); return; }
     if (!res.ok) throw new Error(await res.text());
     const { job_id } = await res.json();
     resetRun(transcript);
