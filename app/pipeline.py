@@ -221,7 +221,7 @@ def _summarise_spec(stage: str, text: str) -> list[str]:
         return ["Structured spec generated ✓"]
     if stage == "designer":
         return [
-            f"Brand: {d.get('emoji', '')} {d.get('name', '')} · {d.get('primary_color', '')} / {d.get('accent_color', '')}",
+            f"Brand: {d.get('name', '')}, {d.get('style', 'clean')} style, {d.get('primary_color', '')} and {d.get('accent_color', '')}",
             f"Headline: “{d.get('headline', '')}”",
             f"{len(d.get('services', []))} services, {len(d.get('faq', []))} FAQs, {len(d.get('slots', []))} daily booking slots",
         ]
@@ -248,6 +248,7 @@ def _normalise_live(site: dict, emp: dict, transcript: str) -> dict:
         "category": site.get("category", "Business"),
         "area": site.get("area", "Dubai"),
         "emoji": (site.get("emoji") or "✨")[:2],
+        "style": site.get("style") if site.get("style") in ("editorial", "bold", "clean") else "clean",
         "colors": {"primary": _hex(site.get("primary_color"), "#1e3a5f"), "accent": _hex(site.get("accent_color"), "#f2b134")},
         "tagline": site.get("tagline", ""),
         "tagline_ar": site.get("tagline_ar", ""),
@@ -307,7 +308,7 @@ async def _examine(job: Job, spec: dict):
             await asyncio.sleep(0.7)
     score = round(100 * passed / len(EXAM))
     store.update_site(spec["id"], lambda s: s.update(exam={"score": score, "results": results}))
-    await job.log("examiner", f"Score {score}% · {'hired ✅' if score >= 80 else 'hired on probation ⚠️'}")
+    await job.log("examiner", f"Score {score}%, {'hired' if score >= 80 else 'hired on probation'}")
     await job.stage("examiner", "done")
 
 

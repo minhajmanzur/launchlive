@@ -2,3 +2,4 @@
 .env
 data/sites/*.json
 __pycache__
+certs

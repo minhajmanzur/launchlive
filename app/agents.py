@@ -19,6 +19,8 @@ from google.adk.agents import LlmAgent, SequentialAgent
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from . import booking, store
@@ -48,6 +50,10 @@ class SiteSpec(BaseModel):
     category: str = Field(description="Short category label, e.g. 'Car Care'")
     area: str = Field(description="Neighbourhood or city, e.g. 'Al Quoz'")
     emoji: str = Field(description="One emoji representing the business")
+    style: Literal["editorial", "bold", "clean"] = Field(
+        description="Visual style: editorial (serif, refined: fashion, beauty, food, hospitality, gifts), "
+                    "bold (heavy sans, energetic: cars, gaming, sport, adventure, tech retail), "
+                    "clean (calm, precise: clinics, pets, education, professional services)")
     primary_color: str = Field(description="Dark hex colour for the brand, e.g. #0f3d5e")
     accent_color: str = Field(description="Bright hex accent colour that contrasts with primary")
     headline: str

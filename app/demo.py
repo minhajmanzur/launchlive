@@ -16,6 +16,7 @@ AREAS = [
 
 TEMPLATES = {
     "tailoring": {
+        "style": "editorial",
         "keywords": ["abaya", "tailor", "kandura", "dress", "alteration", "sewing", "boutique", "fashion", "خياط", "عباية", "عبايات", "كندورة"],
         "label": "Tailoring & Abayas", "emoji": "🧵", "suffix": "Tailoring House",
         "colors": {"primary": "#7a2e4d", "accent": "#d9a441"},
@@ -41,6 +42,7 @@ TEMPLATES = {
         "employee": ("Noor", "Boutique receptionist", "warm, elegant and detail-oriented"),
     },
     "carcare": {
+        "style": "bold",
         "keywords": ["car", "detailing", "wash", "ceramic", "tint", "garage", "auto", "vehicle", "polish", "سيارة", "سيارات", "غسيل"],
         "label": "Car Care", "emoji": "🚗", "suffix": "Car Care",
         "colors": {"primary": "#0f3d5e", "accent": "#21c3a0"},
@@ -66,6 +68,7 @@ TEMPLATES = {
         "employee": ("Omar", "Service advisor", "friendly, efficient and knowledgeable about cars"),
     },
     "cafe": {
+        "style": "editorial",
         "keywords": ["cafe", "café", "coffee", "restaurant", "bakery", "food", "kitchen", "brunch", "dessert", "قهوة", "كافيه", "مطعم", "مخبز"],
         "label": "Café & Restaurant", "emoji": "☕", "suffix": "Café",
         "colors": {"primary": "#3b2a20", "accent": "#e07a3f"},
@@ -91,6 +94,7 @@ TEMPLATES = {
         "employee": ("Layla", "Host", "cheerful, welcoming and quick"),
     },
     "clinic": {
+        "style": "clean",
         "keywords": ["dental", "dentist", "clinic", "doctor", "physio", "physiotherapy", "medical", "skin", "derma", "عيادة", "طبيب", "أسنان", "اسنان"],
         "label": "Clinic", "emoji": "🦷", "suffix": "Clinic",
         "colors": {"primary": "#0c4a6e", "accent": "#38bdf8"},
@@ -116,6 +120,7 @@ TEMPLATES = {
         "employee": ("Sara", "Patient coordinator", "calm, reassuring and precise"),
     },
     "salon": {
+        "style": "editorial",
         "keywords": ["salon", "barber", "beauty", "nails", "spa", "hair", "makeup", "lashes", "massage", "صالون", "حلاق", "تجميل"],
         "label": "Salon & Spa", "emoji": "💇", "suffix": "Salon",
         "colors": {"primary": "#4a1d5c", "accent": "#f0a6ca"},
@@ -141,6 +146,7 @@ TEMPLATES = {
         "employee": ("Mira", "Salon concierge", "stylish, warm and attentive"),
     },
     "fitness": {
+        "style": "bold",
         "keywords": ["gym", "fitness", "yoga", "pilates", "trainer", "boxing", "crossfit", "workout", "studio", "رياضة", "نادي", "يوغا"],
         "label": "Fitness Studio", "emoji": "🏋️", "suffix": "Fitness Studio",
         "colors": {"primary": "#14213d", "accent": "#fca311"},
@@ -166,6 +172,7 @@ TEMPLATES = {
         "employee": ("Zayd", "Front-desk coach", "energetic, encouraging and clear"),
     },
     "services": {
+        "style": "clean",
         "keywords": [],
         "label": "Local Services", "emoji": "✨", "suffix": "Services",
         "colors": {"primary": "#1e3a5f", "accent": "#f2b134"},
@@ -197,6 +204,14 @@ EXAMPLE_IDEAS = [
     "Car detailing and ceramic coating garage in Al Quoz called Desert Shine.",
     "A specialty coffee café in JLT called Bean There, with brunch and table reservations.",
     "Family dental clinic in Business Bay, we want patients to book check-ups online.",
+]
+
+
+EXAMPLE_LABELS = [
+    ("Noor Couture", "abaya tailoring, Al Karama", EXAMPLE_IDEAS[0]),
+    ("Desert Shine", "car detailing, Al Quoz", EXAMPLE_IDEAS[1]),
+    ("Bean There", "specialty café, JLT", EXAMPLE_IDEAS[2]),
+    ("Bayside Dental", "family dentist, Business Bay", EXAMPLE_IDEAS[3].replace("Family dental clinic in Business Bay", "Family dental clinic called Bayside Dental in Business Bay")),
 ]
 
 
@@ -259,6 +274,7 @@ def build_spec(transcript: str) -> dict:
         "category_key": key,
         "area": area,
         "emoji": tpl["emoji"],
+        "style": tpl["style"],
         "colors": dict(tpl["colors"]),
         "tagline": tpl["tagline"],
         "tagline_ar": tpl["tagline_ar"],

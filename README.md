@@ -31,6 +31,13 @@ python -m venv .venv
 
 Copy `.env.example` to `.env` and add a key from https://aistudio.google.com/apikey to go live. If live mode fails mid-launch (bad Wi-Fi, quota), it **falls back to the offline crew automatically**, so the demo never dies on stage. The badge at the top right shows which mode is active.
 
+### Voice input
+
+In live mode the microphone records audio and **Gemini transcribes it** on the server (English and Arabic detected automatically, about 2 seconds). Recording stops by itself when you stop talking. Without a key it falls back to the browser's own speech recognition (Chrome/Edge only).
+
+- Use **Chrome or Edge**. The browser pane inside the Claude app blocks the microphone.
+- Browsers only allow the microphone on `https://` pages or `localhost`. For voice on **phones**, start with `.\start.ps1 -Https`. It creates a self-signed certificate and serves `https://<laptop-ip>:8443`, and the QR code uses that link. Phones show a "not private" warning once: tap **Advanced → Proceed**.
+
 ### Making the QR code work on visitors' phones
 
 - **Same Wi-Fi (default):** the QR code uses the laptop's Wi-Fi address. Works when visitors' phones are on the same network. Venue Wi-Fi often blocks device-to-device traffic, so test this first.

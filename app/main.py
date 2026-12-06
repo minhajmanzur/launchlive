@@ -25,7 +25,7 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 _PUBLIC_FIELDS = ("id", "name", "category", "area", "emoji", "colors", "tagline", "tagline_ar", "headline",
                   "subheadline", "cta", "booking_noun", "services", "days", "slots", "hours_text", "location_text",
-                  "faq", "employee", "exam", "mode", "build_seconds")
+                  "faq", "employee", "exam", "mode", "build_seconds", "style")
 
 
 def _lan_ip() -> str | None:
@@ -49,7 +49,11 @@ def _base_url(request: Request) -> tuple[str, str | None]:
         ip = _lan_ip()
         if ip:
             port = f":{request.url.port}" if request.url.port else ""
-            return f"http://{ip}{port}", "Phones must be on the same Wi-Fi as this laptop. Set PUBLIC_BASE_URL for a public link."
+            scheme = request.url.scheme
+            warning = "Phones must be on the same Wi-Fi as this laptop."
+            if scheme != "https":
+                warning += " For voice on phones, start with .\\start.ps1 -Https."
+            return f"{scheme}://{ip}{port}", warning
         return base, "This link only works on this laptop. Set PUBLIC_BASE_URL for a public link."
     return base, None
 
@@ -74,7 +78,8 @@ def site_page(site_id: str):
 def get_config(request: Request):
     base, warning = _base_url(request)
     return {"mode": "live" if config.live_enabled() else "demo", "model": config.MODEL,
-            "public_base_url": base, "warning": warning, "examples": demo.EXAMPLE_IDEAS}
+            "public_base_url": base, "warning": warning,
+            "examples": [{"name": n, "label": l, "text": t} for n, l, t in demo.EXAMPLE_LABELS]}
 
 
 class LaunchIn(BaseModel):
@@ -132,7 +137,24 @@ def site_spec(site_id: str):
         raise HTTPException(404, "Business not found")
     out = {k: spec.get(k) for k in _PUBLIC_FIELDS}
     out["booking_count"] = len(spec.get("bookings", []))
+    out["next_free"] = _next_free(spec)
     return out
+
+
+def _next_free(spec: dict) -> dict | None:
+    """First day in the coming week with free slots, for the site's availability strip."""
+    import datetime as dt
+    from . import booking
+    day = dt.date.today()
+    for _ in range(8):
+        if day.weekday() in booking._open_days(spec):
+            free = booking.free_slots(spec, day)
+            if free:
+                return {"day": booking.pretty_day(day).split(" (")[0].capitalize() if day <= dt.date.today() + dt.timedelta(days=1) else day.strftime("%A"),
+                        "date": day.strftime("%a %d %b"), "times": [booking.pretty_time(t) for t in free[:4]],
+                        "day_text": day.isoformat()}
+        day += dt.timedelta(days=1)
+    return None
 
 
 @app.get("/api/sites/{site_id}/activity")
@@ -158,6 +180,31 @@ async def chat(site_id: str, body: ChatIn):
         raise HTTPException(404, "No assistant here yet")
     sid = re.sub(r"[^a-zA-Z0-9-]", "", body.session_id)[:64] or "anon"
     return await employee.reply(site_id, sid, body.message.strip())
+
+
+# ------------------------------------------------------------------ speech to text
+
+_AUDIO_TYPES = {"audio/wav", "audio/x-wav", "audio/wave", "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/aac"}
+
+
+@app.post("/api/transcribe")
+async def transcribe_audio(request: Request):
+    """Raw audio body in, {'text': ...} out. 503 means: use the browser's own speech recognition."""
+    if not config.live_enabled():
+        raise HTTPException(503, "Server transcription needs a Gemini key")
+    mime = (request.headers.get("content-type") or "audio/wav").split(";")[0].strip().lower()
+    if mime not in _AUDIO_TYPES:
+        raise HTTPException(415, "Unsupported audio type")
+    audio = await request.body()
+    if len(audio) < 2000:
+        return {"text": ""}
+    if len(audio) > 8 * 1024 * 1024:
+        raise HTTPException(413, "Recording too long")
+    from .transcribe import transcribe
+    try:
+        return {"text": await transcribe(audio, "audio/wav" if mime in ("audio/x-wav", "audio/wave") else mime)}
+    except Exception as e:
+        raise HTTPException(502, f"Transcription failed: {e.__class__.__name__}")
 
 
 # ------------------------------------------------------------------ QR
