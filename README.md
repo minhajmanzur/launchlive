@@ -8,6 +8,35 @@ From UAE vision to production reality, live.
 
 ---
 
+## See it in action
+
+One spoken sentence, "Oud Atelier in Souk Madinat Jumeirah. Custom perfume blending workshops…", went live in 17 seconds.
+
+**1. Describe a business.** Speak or type the idea into the workbench.
+
+![The LaunchLive workbench: describe a business, the crew of six agents, and the phone preview](docs/screenshots/01-studio.png)
+
+**2. The agent crew builds it.** Six Google ADK agents work in turn while the clock runs.
+
+![The crew at work: Product, Research and Designer done, HR running](docs/screenshots/02-crew-at-work.png)
+
+**3. Tested, hired and live.** The Examiner tries discount demands, prompt injection and Arabic before the AI employee is hired. A QR code opens the site on any phone, and bookings made there appear on the big screen instantly.
+
+![Live: 17 second build, all five exam tests passed, QR code, and a booking from a phone](docs/screenshots/03-live-with-qr.png)
+
+**4. A real website for the business,** with services, prices and free times written by the Designer agent.
+
+<p>
+  <img src="docs/screenshots/04-generated-site.png" alt="The generated Oud Atelier website on desktop" width="66%">
+  <img src="docs/screenshots/05-site-on-phone.png" alt="The generated website on a phone" width="30%">
+</p>
+
+**5. An AI employee that takes real bookings.** Fatima checks availability and books with tools, in English or Arabic, by text or voice.
+
+<p align="center"><img src="docs/screenshots/06-ai-employee-booking.png" alt="Chatting with Fatima, the AI employee, who books a perfume workshop" width="340"></p>
+
+---
+
 ## Run it
 
 ```powershell
@@ -54,22 +83,15 @@ Then set `PUBLIC_BASE_URL` to the URL Cloud Run prints. Note: sites are stored a
 
 ---
 
-## Host it free (Hugging Face Spaces)
+## Host it free (Render)
 
-A free Hugging Face Space gives LaunchLive a public https address, so the QR code works on any phone and the mic works without certificates. No credit card needed.
+Render runs the Dockerfile for free with no credit card, and gives a public https address, so the QR code works on any phone and the mic works without certificates.
 
-1. Sign up at huggingface.co, then **New Space**: any name (for example `launchlive`), SDK **Docker**, template **Blank**, hardware **CPU basic (free)**, visibility **Public**.
-2. In the Space, open **Settings → Variables and secrets** and add a **secret** `GOOGLE_API_KEY` with your Gemini key. Optionally add a variable `GEMINI_MODEL`.
-3. Create an access token with **write** permission (huggingface.co/settings/tokens). Git asks for it on the first push.
-4. From this folder run:
+1. Push this folder to a GitHub repository (private is fine).
+2. Sign in at render.com with GitHub, choose **New → Blueprint**, and pick the repository. Render reads `render.yaml` and sets up one free web service.
+3. Paste your Gemini key into **GOOGLE_API_KEY** when asked, then **Deploy Blueprint**. The build takes 3 to 5 minutes.
 
-```powershell
-.\deploy-hf.ps1 -Space your-username/launchlive
-```
-
-The build takes 2 to 4 minutes. Then open `https://your-username-launchlive.hf.space` (the direct address, not the huggingface.co page, so the mic is allowed).
-
-Notes: the free Space sleeps after 48 hours without visitors and wakes on the next visit. Launched sites are stored on the Space's disk and are wiped when it restarts. Each visitor can launch 15 times an hour (`LAUNCH_LIMIT`) so strangers can't use up your Gemini quota. The same Dockerfile also runs on Render or Cloud Run, which pass their own `PORT`.
+Notes: a free Render service sleeps after 15 minutes without visitors and takes about a minute to wake, so open it a few minutes before a demo. Launched sites are wiped when the service restarts. Each visitor can launch 15 times an hour (`LAUNCH_LIMIT`) so strangers can't use up your Gemini quota. If Gemini is overloaded (503), the offline crew takes over so the launch still finishes. The same Dockerfile runs on Cloud Run, or on a paid Hugging Face Docker Space with `deploy-hf.ps1`.
 
 ## How it works
 
