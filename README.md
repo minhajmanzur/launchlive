@@ -6,6 +6,9 @@ Someone says *"I run an abaya tailoring shop in Al Karama"*. About 20 seconds la
 
 From UAE vision to production reality, live.
 
+**Try it live: [launchlive.onrender.com](https://launchlive.onrender.com)**  
+Hosted on Render's free plan: if nobody has used it for a while, the first visit takes about a minute to wake up.
+
 ---
 
 ## See it in action
